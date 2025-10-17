@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AED神経衰弱ゲーム</title>
+<style>
+  body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+    font-family: 'Arial', sans-serif;
+    color: white;
+    margin: 0;
+    padding: 10px;
+    box-sizing: border-box;
+  }
+  #game-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 700px;
+    width: 100%;
+  }
+  #menu-screen {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 30px;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    backdrop-filter: blur(10px);
+  }
+  h1 {
+    font-size: 2.5rem;
+    margin: 0;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+  }
+  .menu-button {
+    padding: 15px 30px;
+    font-size: 1.3rem;
+    cursor: pointer;
+    background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    transition: all 0.3s;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    font-weight: bold;
+  }
+  .menu-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+  }
+  #difficulty-menu {
+    display: none;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 10px;
+  }
+  .difficulty-button {
+    padding: 12px 25px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    transition: all 0.3s;
+    font-weight: bold;
+  }
+  .difficulty-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+  }
+  #game-screen {
+    display: none;
+    width: 100%;
+  }
+  #score-display {
+    display: flex;
+    justify-content: space-around;
+    width: 100%;
+    margin-bottom: 20px;
+    gap: 15px;
+  }
+  .player-score {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.2);
+    padding: 15px;
+    border-radius: 15px;
+    text-align: center;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s;
+  }
+  .player-score.active {
+    background: rgba(255, 255, 255, 0.4);
+    transform: scale(1.05);
+    box-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+  }
+  .player-name {
+    font-size: 1.1rem;
+    font-weight: bold;
+    margin-bottom: 8px;
+  }
+  .score {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #ffd93d;
+  }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    background: rgba(255, 255, 255, 0.1);
+    padding: 20px;
+    border-radius: 15px;
+    width: 100%;
+    max-width: 600px;
+    backdrop-filter: blur(10px);
+    margin: 0 auto;
+  }
+  .card {
+    aspect-ratio: 1;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: all 0.3s;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+  }
+  .card:hover:not(.flipped):not(.matched) {
+    transform: translateY(-5px);
+    box-shadow: 0 6px 15px rgba(0,0,0,0.4);
+  }
+  .card.flipped, .card.matched {
+    background: white;
+  }
+  .card-back {
+    font-size: 3rem;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+  }
+  .card-front {
+    display: none;
+    width: 80%;
+    height: 80%;
+  }
+  .card.flipped .card-back, .card.matched .card-back {
+    display: none;
+  }
+  .card.flipped .card-front, .card.matched .card-front {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  #game-message {
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #ffd93d;
+    margin-top: 20px;
+    text-align: center;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    min-height: 60px;
+    white-space: pre-line;
+    line-height: 1.6;
+  }
+  #restart-button {
+    margin-top: 20px;
+    padding: 12px 30px;
+    font-size: 1.2rem;
+    cursor: pointer;
+    background: linear-gradient(135deg, #4ecdc4 0%, #44a08d 100%);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    transition: all 0.3s;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    font-weight: bold;
+    display: none;
+  }
+  #restart-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+  }
+  @media (max-width: 600px) {
+    h1 {
+      font-size: 1.8rem;
+    }
+    #board {
+      gap: 8px;
+      padding: 15px;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <div id="menu-screen">
+    <h1>🚑 AED神経衰弱 🚑</h1>
+    <p>同じAEDのペアを見つけよう！</p>
+    <button class="menu-button" id="player-vs-player-btn">プレイヤー vs プレイヤー</button>
+    <button class="menu-button" id="show-difficulty-btn">プレイヤー vs コンピュータ</button>
+    <div id="difficulty-menu">
+      <h3>難易度選択</h3>
+      <button class="difficulty-button" id="easy-btn">イージー</button>
+      <button class="difficulty-button" id="normal-btn">ノーマル</button>
+      <button class="difficulty-button" id="hard-btn">ハード</button>
+    </div>
+  </div>
+
+  <div id="game-screen">
+    <div id="score-display">
+      <div class="player-score active" id="player1-score">
+        <div class="player-name" id="player1-name">プレイヤー1</div>
+        <div class="score">0</div>
+      </div>
+      <div class="player-score" id="player2-score">
+        <div class="player-name" id="player2-name">プレイヤー2</div>
+        <div class="score">0</div>
+      </div>
+    </div>
+    <div id="board"></div>
+    <div id="game-message"></div>
+    <button id="restart-button">メニューに戻る</button>
+  </div>
+</div>
+
+<script>
+const menuScreen = document.getElementById("menu-screen");
+const gameScreen = document.getElementById("game-screen");
+const difficultyMenu = document.getElementById("difficulty-menu");
+const board = document.getElementById("board");
+const gameMessage = document.getElementById("game-message");
+const player1ScoreDiv = document.getElementById("player1-score");
+const player2ScoreDiv = document.getElementById("player2-score");
+const player1NameDiv = document.getElementById("player1-name");
+const player2NameDiv = document.getElementById("player2-name");
+
+let cards = [];
+let flippedCards = [];
+let player1Score = 0;
+let player2Score = 0;
+let currentPlayer = 1;
+let isChecking = false;
+let gameMode = '';
+let difficulty = '';
+let isGameOver = false;
+
+function createOrangeAED() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 120 150");
+  svg.style.width = '100%';
+  svg.style.height = '100%';
+  
+  const body = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  body.setAttribute("x", "10"); body.setAttribute("y", "40");
+  body.setAttribute("width", "100"); body.setAttribute("height", "100");
+  body.setAttribute("rx", "8"); body.setAttribute("fill", "#ff8c00");
+  svg.appendChild(body);
+  
+  const handle = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+  handle.setAttribute("cx", "60"); handle.setAttribute("cy", "25");
+  handle.setAttribute("rx", "35"); handle.setAttribute("ry", "15");
+  handle.setAttribute("fill", "none"); handle.setAttribute("stroke", "#ff6600");
+  handle.setAttribute("stroke-width", "8");
+  svg.appendChild(handle);
+  
+  const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  text.setAttribute("x", "60"); text.setAttribute("y", "125");
+  text.setAttribute("text-anchor", "middle");
+  text.setAttribute("fill", "white");
+  text.setAttribute("font-size", "24");
+  text.textContent = "AED";
+  svg.appendChild(text);
+  
+  return svg;
+}
+
+function createRedAED() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 120 120");
+  svg.style.width = '100%';
+  svg.style.height = '100%';
+  
+  const body = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  body.setAttribute("x", "10"); body.setAttribute("y", "10");
+  body.setAttribute("width", "100"); body.setAttribute("height", "100");
+  body.setAttribute("rx", "15"); body.setAttribute("fill", "#cc0000");
+  svg.appendChild(body);
+  
+  const heart = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  heart.setAttribute("d", "M60,45 L50,35 Q45,30 40,35 Q35,40 40,50 L60,70 L80,50 Q85,40 80,35 Q75,30 70,35 Z");
+  heart.setAttribute("fill", "white");
+  svg.appendChild(heart);
+  
+  const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  text.setAttribute("x", "60"); text.setAttribute("y", "95");
+  text.setAttribute("text-anchor", "middle");
+  text.setAttribute("fill", "white");
+  text.setAttribute("font-size", "20");
+  text.textContent = "AED";
+  svg.appendChild(text);
+  
+  return svg;
+}
+
+function createBlackAED() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 100 130");
+  svg.style.width = '100%';
+  svg.style.height = '100%';
+  
+  const body = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  body.setAttribute("x", "15"); body.setAttribute("y", "20");
+  body.setAttribute("width", "70"); body.setAttribute("height", "100");
+  body.setAttribute("fill", "#1a1a1a");
+  svg.appendChild(body);
+  
+  const screen = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  screen.setAttribute("x", "25"); screen.setAttribute("y", "35");
+  screen.setAttribute("width", "50"); screen.setAttribute("height", "30");
+  screen.setAttribute("fill", "#ff9900");
+  svg.appendChild(screen);
+  
+  const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  text.setAttribute("x", "50"); text.setAttribute("y", "55");
+  text.setAttribute("text-anchor", "middle");
+  text.setAttribute("fill", "#000");
+  text.setAttribute("font-size", "14");
+  text.textContent = "AED";
+  svg.appendChild(text);
+  
+  return svg;
+}
+
+function createBlueAED() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 120 120");
+  svg.style.width = '100%';
+  svg.style.height = '100%';
+  
+  const body = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  body.setAttribute("cx", "60"); body.setAttribute("cy", "60");
+  body.setAttribute("r", "50"); body.setAttribute("fill", "#0066cc");
+  svg.appendChild(body);
+  
+  const inner = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  inner.setAttribute("cx", "60"); inner.setAttribute("cy", "60");
+  inner.setAttribute("r", "40"); inner.setAttribute("fill", "#3399ff");
+  svg.appendChild(inner);
+  
+  const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  text.setAttribute("x", "60"); text.setAttribute("y", "65");
+  text.setAttribute("text-anchor", "middle");
+  text.setAttribute("fill", "white");
+  text.setAttribute("font-size", "20");
+  text.textContent = "AED";
+  svg.appendChild(text);
+  
+  return svg;
+}
+
+function createYellowAED() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 100 120");
+  svg.style.width = '100%';
+  svg.style.height = '100%';
+  
+  const body = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  body.setAttribute("x", "20"); body.setAttribute("y", "20");
+  body.setAttribute("width", "60"); body.setAttribute("height", "90");
+  body.setAttribute("fill", "#ffeb3b");
+  svg.appendChild(body);
+  
+  const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  text.setAttribute("x", "50"); text.setAttribute("y", "65");
+  text.setAttribute("text-anchor", "middle");
+  text.setAttribute("fill", "#000");
+  text.setAttribute("font-size", "20");
+  text.textContent = "AED";
+  svg.appendChild(text);
+  
+  const cross1 = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  cross1.setAttribute("x", "47"); cross1.setAttribute("y", "75");
+  cross1.setAttribute("width", "6"); cross1.setAttribute("height", "20");
+  cross1.setAttribute("fill", "#cc0000");
+  svg.appendChild(cross1);
+  
+  const cross2 = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  cross2.setAttribute("x", "40"); cross2.setAttribute("y", "82");
+  cross2.setAttribute("width", "20"); cross2.setAttribute("height", "6");
+  cross2.setAttribute("fill", "#cc0000");
+  svg.appendChild(cross2);
+  
+  return svg;
+}
+
+function createGreenAED() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 110 130");
+  svg.style.width = '100%';
+  svg.style.height = '100%';
+  
+  const body = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  body.setAttribute("x", "15"); body.setAttribute("y", "25");
+  body.setAttribute("width", "80"); body.setAttribute("height", "90");
+  body.setAttribute("fill", "#2e7d32");
+  svg.appendChild(body);
+  
+  const cross1 = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  cross1.setAttribute("x", "50"); cross1.setAttribute("y", "45");
+  cross1.setAttribute("width", "10"); cross1.setAttribute("height", "40");
+  cross1.setAttribute("fill", "white");
+  svg.appendChild(cross1);
+  
+  const cross2 = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  cross2.setAttribute("x", "35"); cross2.setAttribute("y", "60");
+  cross2.setAttribute("width", "40"); cross2.setAttribute("height", "10");
+  cross2.setAttribute("fill", "white");
+  svg.appendChild(cross2);
+  
+  const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  text.setAttribute("x", "55"); text.setAttribute("y", "105");
+  text.setAttribute("text-anchor", "middle");
+  text.setAttribute("fill", "white");
+  text.setAttribute("font-size", "16");
+  text.textContent = "AED";
+  svg.appendChild(text);
+  
+  return svg;
+}
+
+function createWhiteAED() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 110 120");
+  svg.style.width = '100%';
+  svg.style.height = '100%';
+  
+  const body = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  body.setAttribute("x", "15"); body.setAttribute("y", "15");
+  body.setAttribute("width", "80"); body.setAttribute("height", "95");
+  body.setAttribute("fill", "#f5f5f5");
+  body.setAttribute("stroke", "#ccc");
+  body.setAttribute("stroke-width", "3");
+  svg.appendChild(body);
+  
+  const stripe = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  stripe.setAttribute("x", "15"); stripe.setAttribute("y", "40");
+  stripe.setAttribute("width", "80"); stripe.setAttribute("height", "15");
+  stripe.setAttribute("fill", "#ff5252");
+  svg.appendChild(stripe);
+  
+  const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  text.setAttribute("x", "55"); text.setAttribute("y", "85");
+  text.setAttribute("text-anchor", "middle");
+  text.setAttribute("fill", "#333");
+  text.setAttribute("font-size", "18");
+  text.textContent = "AED";
+  svg.appendChild(text);
+  
+  return svg;
+}
+
+function createPurpleAED() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 100 130");
+  svg.style.width = '100%';
+  svg.style.height = '100%';
+  
+  const body = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  body.setAttribute("x", "20"); body.setAttribute("y", "25");
+  body.setAttribute("width", "60"); body.setAttribute("height", "85");
+  body.setAttribute("fill", "#6a1b9a");
+  svg.appendChild(body);
+  
+  const screen = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  screen.setAttribute("x", "28"); screen.setAttribute("y", "35");
+  screen.setAttribute("width", "44"); screen.setAttribute("height", "30");
+  screen.setAttribute("fill", "#ce93d8");
+  svg.appendChild(screen);
+  
+  const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  text.setAttribute("x", "50"); text.setAttribute("y", "95");
+  text.setAttribute("text-anchor", "middle");
+  text.setAttribute("fill", "white");
+  text.setAttribute("font-size", "18");
+  text.textContent = "AED";
+  svg.appendChild(text);
+  
+  return svg;
+}
+
+const aedTips = [
+  '日本光電のAEDは国内シェアNo.1！音声ガイドが分かりやすいと評判です。',
+  'フィリップスのハートスタートは世界中で使われています。電極パッドの貼り付け位置が絵で示されています。',
+  'ライフパックは医療機関でもよく使われるプロ仕様。高性能な心電図解析機能を搭載しています。',
+  'AEDは心臓が細かく震えている「心室細動」を正常なリズムに戻す装置です。',
+  'AEDの電気ショックは「除細動」と呼ばれ、心臓のリズムをリセットします。',
+  'AEDは駅、学校、商業施設など多くの公共の場所に設置されています。全国に約60万台以上！',
+  'AEDを使うと救命率が約2倍になります！迷わず使用することが大切です。',
+  'AEDは音声ガイドに従うだけで誰でも使えます。資格がなくても使用できます！',
+  '心停止から1分経過するごとに救命率は約10%ずつ低下します。早期のAED使用が重要！',
+  'AEDの電極パッドは右胸上部と左脇腹に貼ります。イラストを見れば誰でもわかります。',
+  '日本では年間約7万人が心臓突然死で亡くなっています。AEDが命を救います。',
+  'AEDは自動で心電図を解析し、電気ショックが必要か判断してくれます。',
+  '濡れた体にAEDを使う場合は、タオルで拭いてから電極パッドを貼りましょう。',
+  'AEDは子供にも使えます！小児用パッドがあれば切り替えて使用します。',
+  '胸骨圧迫（心臓マッサージ）とAEDを組み合わせることで、より高い救命効果が得られます。',
+  'AEDを使用しても、必要なければ電気ショックは流れません。安心して使えます。',
+  'スポーツ施設では心停止のリスクが高いため、AEDの設置が特に推奨されています。',
+  'AEDの使用に失敗はありません。使わないことが最大の失敗です！',
+  'AED使用後も、救急車が来るまで胸骨圧迫を続けることが大切です。',
+  '日本のAED設置数は世界トップクラス。しかし使用率はまだ低いのが現状です。',
+  'AEDの音声ガイドは落ち着いた声で指示してくれます。慌てず従えば大丈夫。',
+  'ペースメーカーが入っている人にもAEDは使えます。パッドの位置をずらして貼ります。',
+  'AEDは自動体外式除細動器の略。Automated External Defibrillatorです。',
+  '119番通報すると、オペレーターが近くのAED設置場所を教えてくれることがあります。'
+];
+
+const aedTypes = [
+  { id: 1, create: createOrangeAED },
+  { id: 2, create: createRedAED },
+  { id: 3, create: createBlackAED },
+  { id: 4, create: createBlueAED },
+  { id: 5, create: createYellowAED },
+  { id: 6, create: createGreenAED },
+  { id: 7, create: createWhiteAED },
+  { id: 8, create: createPurpleAED }
+];
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function createBoard() {
+  board.innerHTML = '';
+  cards = [];
+  const cardPairs = shuffle([...aedTypes, ...aedTypes]);
+  
+  cardPairs.forEach((type) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.id = type.id;
+    
+    const back = document.createElement('div');
+    back.className = 'card-back';
+    back.textContent = '❓';
+    
+    const front = document.createElement('div');
+    front.className = 'card-front';
+    front.appendChild(type.create());
+    
+    card.appendChild(back);
+    card.appendChild(front);
+    card.onclick = () => flipCard(card);
+    
+    cards.push(card);
+    board.appendChild(card);
+  });
+}
+
+function flipCard(card) {
+  if (isChecking || isGameOver || card.classList.contains('flipped') || 
+      card.classList.contains('matched') || flippedCards.length >= 2) return;
+  
+  card.classList.add('flipped');
+  flippedCards.push(card);
+  
+  if (flippedCards.length === 2) checkMatch();
+}
+
+function checkMatch() {
+  isChecking = true;
+  const [card1, card2] = flippedCards;
+  
+  if (card1.dataset.id === card2.dataset.id) {
+    setTimeout(() => {
+      card1.classList.add('matched');
+      card2.classList.add('matched');
+      
+      if (currentPlayer === 1) {
+        player1Score++;
+        player1ScoreDiv.querySelector('.score').textContent = player1Score;
+      } else {
+        player2Score++;
+        player2ScoreDiv.querySelector('.score').textContent = player2Score;
+      }
+      
+      const randomTip = aedTips[Math.floor(Math.random() * aedTips.length)];
+      gameMessage.textContent = '✨ ペア発見！\n💡 ' + randomTip;
+      flippedCards = [];
+      isChecking = false;
+      
+      if (document.querySelectorAll('.matched').length === 16) {
+        endGame();
+      } else {
+        setTimeout(() => { 
+          gameMessage.textContent = '';
+          if (gameMode === 'computer' && currentPlayer === 2) {
+            setTimeout(computerMove, 800);
+          }
+        }, 3000);
+      }
+    }, 600);
+  } else {
+    setTimeout(() => {
+      card1.classList.remove('flipped');
+      card2.classList.remove('flipped');
+      flippedCards = [];
+      isChecking = false;
+      
+      currentPlayer = currentPlayer === 1 ? 2 : 1;
+      updateActivePlayer();
+      
+      if (gameMode === 'computer' && currentPlayer === 2) {
+        setTimeout(computerMove, 1000);
+      }
+    }, 1000);
+  }
+}
+
+function computerMove() {
+  if (isGameOver) return;
+  
+  const unmatched = cards.filter(c => !c.classList.contains('matched'));
+  let first, second;
+  
+  if ((difficulty === 'hard' && Math.random() < 0.8) || 
+      (difficulty === 'normal' && Math.random() < 0.5)) {
+    const pairs = {};
+    unmatched.forEach(c => {
+      if (!pairs[c.dataset.id]) pairs[c.dataset.id] = [];
+      pairs[c.dataset.id].push(c);
+    });
+    
+    for (let id in pairs) {
+      if (pairs[id].length === 2) {
+        [first, second] = pairs[id];
+        break;
+      }
+    }
+  }
+  
+  if (!first) {
+    first = unmatched[Math.floor(Math.random() * unmatched.length)];
+    const remaining = unmatched.filter(c => c !== first);
+    second = remaining[Math.floor(Math.random() * remaining.length)];
+  }
+  
+  flipCard(first);
+  setTimeout(() => flipCard(second), 800);
+}
+
+function updateActivePlayer() {
+  if (currentPlayer === 1) {
+    player1ScoreDiv.classList.add('active');
+    player2ScoreDiv.classList.remove('active');
+  } else {
+    player1ScoreDiv.classList.remove('active');
+    player2ScoreDiv.classList.add('active');
+  }
+}
+
+function endGame() {
+  isGameOver = true;
+  setTimeout(() => {
+    if (player1Score > player2Score) {
+      gameMessage.textContent = '🏆 ' + player1NameDiv.textContent + 'の勝ち！';
+    } else if (player2Score > player1Score) {
+      gameMessage.textContent = '🏆 ' + player2NameDiv.textContent + 'の勝ち！';
+    } else {
+      gameMessage.textContent = '🤝 引き分け！';
+    }
+    document.getElementById('restart-button').style.display = 'block';
+  }, 1000);
+}
+
+function startGame(mode, diff) {
+  gameMode = mode;
+  difficulty = diff || '';
+  
+  menuScreen.style.display = 'none';
+  gameScreen.style.display = 'block';
+  
+  player1Score = 0;
+  player2Score = 0;
+  currentPlayer = Math.random() < 0.5 ? 1 : 2;
+  isGameOver = false;
+  flippedCards = [];
+  
+  player1NameDiv.textContent = 'プレイヤー1';
+  player2NameDiv.textContent = gameMode === 'computer' ? 'コンピュータ' : 'プレイヤー2';
+  
+  player1ScoreDiv.querySelector('.score').textContent = '0';
+  player2ScoreDiv.querySelector('.score').textContent = '0';
+  gameMessage.textContent = currentPlayer === 1 ? 'プレイヤー1から開始！' : 
+                            (gameMode === 'computer' ? 'コンピュータから開始！' : 'プレイヤー2から開始！');
+  document.getElementById('restart-button').style.display = 'none';
+  
+  updateActivePlayer();
+  createBoard();
+  
+  setTimeout(() => {
+    gameMessage.textContent = '';
+    if (gameMode === 'computer' && currentPlayer === 2) {
+      setTimeout(computerMove, 1000);
+    }
+  }, 2000);
+}
+
+function backToMenu() {
+  gameScreen.style.display = 'none';
+  menuScreen.style.display = 'flex';
+  difficultyMenu.style.display = 'none';
+}
+
+document.getElementById('player-vs-player-btn').onclick = () => startGame('player');
+document.getElementById('show-difficulty-btn').onclick = () => {
+  difficultyMenu.style.display = 'flex';
+};
+document.getElementById('easy-btn').onclick = () => startGame('computer', 'easy');
+document.getElementById('normal-btn').onclick = () => startGame('computer', 'normal');
+document.getElementById('hard-btn').onclick = () => startGame('computer', 'hard');
+document.getElementById('restart-button').onclick = backToMenu;
+</script>
+</body>
+</html>
